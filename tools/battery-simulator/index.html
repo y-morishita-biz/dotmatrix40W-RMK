@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dotmatrix40W バッテリーシミュレーター</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 2px}p{margin:0 0 8px}.sub{color:var(--ink2);font-size:13px}
+.card{min-width:0;background:var(--surface);border:1px solid var(--grid);border-radius:10px;padding:16px;margin-top:16px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 24px}
+label{display:block;font-size:13px;color:var(--ink2)}label b{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--s1);margin:4px 0 0}
+button{font:inherit;font-size:13px;color:var(--ink);background:none;border:1px solid var(--grid);border-radius:6px;padding:4px 12px;cursor:pointer;margin:12px 8px 0 0}
+.hero{font-size:52px;font-weight:600;line-height:1.15}.hero small{font-size:18px;font-weight:400;color:var(--ink2);margin-left:6px}
+.two{display:grid;grid-template-columns:1fr 1.5fr;gap:16px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--ink2);font-size:12px;font-family:inherit}svg .v{fill:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.legend i.l{height:3px;width:16px;vertical-align:4px}
+.seg{display:flex;gap:2px;height:28px}.seg div{border-radius:4px;color:#fff;font-size:12px;line-height:28px;padding-left:8px;white-space:nowrap;min-width:2px}
+.row{margin-top:12px}.row p{margin:0 0 4px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--grid);padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--ink2);font-weight:500}td.t{text-align:left}
+.scroll{overflow-x:auto}@media(max-width:600px){#bars,#line{min-width:560px}}details{margin-top:12px}summary{cursor:pointer;font-size:13px;color:var(--ink2)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px #0002;display:none;z-index:2}#tip b{font-size:13px}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>dotmatrix40W バッテリーシミュレーター</h1>
+<p class="sub">単三アルカリ電池 1 本で使える日数を、回路図とデータシートの値から見積もります。消費電流は実測していないため、日数は目安です。</p>
+
+<section class="card" aria-label="使い方の設定">
+  <div class="controls" id="controls"></div>
+  <button id="reset">初期値に戻す</button>
+</section>
+
+<div class="two">
+  <section class="card">
+    <h2>現在のファームウェア (v1.3.2)</h2>
+    <div class="hero" id="hero"></div>
+    <p class="sub" id="herosub"></p>
+  </section>
+  <section class="card">
+    <h2>電池監視回路の動かし方と使える日数</h2>
+    <p class="sub">破線は実績の約 60 日 (2026-07〜09 の 1 本、使い方の記録なし)</p>
+    <div class="scroll"><svg id="bars" viewBox="0 0 560 150" role="img" aria-label="使える日数の比較"></svg></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>1 日あたりの消費の内訳</h2>
+  <p class="sub">電池 1 本を使い切るまでの平均。単位は mAh / 日</p>
+  <div class="legend" id="leg1"></div>
+  <div id="segs"></div>
+</section>
+
+<section class="card">
+  <h2>表示される残量の推移</h2>
+  <p class="sub">パソコンに通知される残量 (%) の見込み</p>
+  <div class="legend" id="leg2"></div>
+  <div class="scroll"><svg id="line" viewBox="0 0 960 300" role="img" aria-label="残量の推移" tabindex="0"></svg></div>
+</section>
+
+<section class="card">
+  <h2>数値の一覧</h2>
+  <div class="scroll"><table id="table"></table></div>
+  <details><summary>計算の前提</summary><div class="scroll"><table>
+    <tr><th>項目</th><th>値</th><td class="t">根拠</td></tr>
+    <tr><td>電池監視回路</td><td>3.3 V / 10k + セル電圧 / 10k</td><td class="t">回路図の R113、R109。P0.03 が HIGH の間だけ流れる</td></tr>
+    <tr><td>バックライト</td><td>最大 4.67 mA + 0.33 mA</td><td class="t">回路図の R107 (150Ω、Vf 2.6 V) と R112。7 段階の PWM に比例</td></tr>
+    <tr><td>昇圧 IC</td><td>効率 60〜85%、自己消費 19 µA</td><td class="t">MCP1640 データシート。効率はグラフの読み取りで、0.8 V 未満と 1.2 V 超は推定</td></tr>
+    <tr><td>スリープ中のマイコン</td><td>2 µA</td><td class="t">仮定 (nRF52840 System OFF の公称 0.4 µA に余裕を加えた値)</td></tr>
+    <tr><td>入力中 / 待機中のマイコンと無線</td><td>画面で設定</td><td class="t">仮定。実測値があれば置き換えてください</td></tr>
+    <tr><td>スリープまでの時間</td><td>10 分</td><td class="t">src/main.rs の IDLE_SLEEP_SECS</td></tr>
+    <tr><td>電池の電圧変化</td><td>1.58 → 0.55 V</td><td class="t">battery.rs の残量カーブを放電曲線として使用。1.35 V までに 10% を使うと仮定</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:8px">残量の表示は、ファームウェアと同じカーブを放電曲線にも使っているため、残量表示の正確さの確認には使えません。自己放電、温度、電池の銘柄差、内部抵抗による電圧低下は含みません。</p></details>
+</section>
+</main>
+<div id="tip" role="status"></div>
+<script>
+// ---- 計算モデル (DOM に依存しない) ----
+const VOUT = 3.5, VDD = 3.3;          // U101 の設定電圧 / U100 の出力
+const R_MON = 10000;                   // R109, R113
+const LED_MA = (3.3 - 2.6) / 150 * 1000; // R107, 回路図の Vf
+const LED_GATE_MA = 3.3 / 10000 * 1000;  // R112
+const BASE_UA = 3.5 / 1.04e6 * 1e6 + 0.45; // R102+R103 と LDO
+const NRF_OFF_UA = 2;                  // SYSTEM_OFF (GPIO の漏れを含む仮定)
+const IQ_UA = 19;                      // MCP1640 PFM
+const IDLE_MIN = 10;                   // IDLE_SLEEP_SECS
+// ファームウェアの残量カーブ (battery.rs の CURVE と同じ)
+const CURVE = [[1350,100],[1300,92],[1250,82],[1200,65],[1150,49],[1100,36],[1050,25],[1000,16],[950,11],[900,8],[800,3],[550,0]];
+const TOP = 0.10;                      // 1.35 V に下がるまでに使う容量の割合 (仮定)
+const MODES = [
+  { id: 'now',   name: '現在 (常に ON)',        sleep: 1, awake: 1 },
+  { id: 'sleep', name: 'スリープ中だけ OFF',    sleep: 0, awake: 1 },
+  { id: 'meas',  name: '測定時だけ ON',         sleep: 0, awake: 0 },
+];
+const lerp = (x, x0, x1, y0, y1) => y0 + (x - x0) * (y1 - y0) / (x1 - x0);
+function cellVoltage(rem) {            // 残容量 0..1 -> セル電圧 (V)
+  if (rem >= 1 - TOP) return lerp(rem, 1, 1 - TOP, 1.58, 1.35);
+  const p = Math.max(0, rem) / (1 - TOP) * 100;
+  for (let i = 1; i < CURVE.length; i++) if (p >= CURVE[i][1]) return lerp(p, CURVE[i-1][1], CURVE[i][1], CURVE[i-1][0], CURVE[i][0]) / 1000;
+  return 0.55;
+}
+function shownPercent(v) {             // ファームウェアが表示する %
+  const mv = v * 1000;
+  if (mv >= 1350) return 100; if (mv <= 550) return 0;
+  for (let i = 1; i < CURVE.length; i++) if (mv >= CURVE[i][0]) return Math.floor(lerp(mv, CURVE[i-1][0], CURVE[i][0], CURVE[i-1][1], CURVE[i][1]) + 1e-9);
+  return 0;
+}
+function eff(v) {                      // 自己消費を除いた昇圧効率。データシート図 2-5 の読み取り
+  if (v >= 1.2) return Math.min(0.86, lerp(v, 1.2, 1.5, 0.82, 0.85));
+  if (v >= 0.8) return lerp(v, 0.8, 1.2, 0.72, 0.82);
+  return Math.max(0.5, lerp(v, 0.55, 0.8, 0.6, 0.72));
+}
+const toCell = (mA, v) => mA * VOUT / (v * eff(v)); // 3.3 V 側の電流 -> 電池側の電流
+// 1 日の内訳 (電池側 mAh)
+function daily(p, mode, v) {
+  const type = Math.min(p.hours, 24), idle = Math.min(24 - type, p.sessions * IDLE_MIN / 60), awake = type + idle, sleep = 24 - awake;
+  const mon = v / R_MON * 1000 + toCell(VDD / R_MON * 1000, v), duty = p.level / 7;
+  return {
+    monSleep: mode.sleep * mon * sleep,
+    monAwake: mode.awake * mon * awake,
+    led: toCell((LED_MA + LED_GATE_MA) * duty, v) * awake,
+    mcu: toCell(p.typeMA, v) * type + toCell(p.idleMA, v) * idle,
+    base: (toCell(BASE_UA / 1000, v) + IQ_UA / 1000 * VOUT / v) * 24 + toCell(NRF_OFF_UA / 1000, v) * sleep,
+  };
+}
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+function simulate(p, mode, steps = 400) {  // 容量を等分して積算する
+  let day = 0; const pts = [{ day: 0, v: cellVoltage(1), pct: 100 }], parts = {};
+  for (let i = 0; i < steps; i++) {
+    const v = cellVoltage(1 - (i + 0.5) / steps), d = daily(p, mode, v), dt = p.capacity / steps / sum(d);
+    for (const k in d) parts[k] = (parts[k] || 0) + d[k] * dt;
+    day += dt; const ve = cellVoltage(1 - (i + 1) / steps);
+    pts.push({ day, v: ve, pct: shownPercent(ve) });
+  }
+  return { days: day, pts, parts };
+}
+const DEFAULTS = { capacity: 2500, hours: 4, sessions: 6, level: 0, typeMA: 0.6, idleMA: 0.1 };
+
+// ---- 画面 ----
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const MEASURED = 60;
+const COLORS = { now: 'var(--s1)', sleep: 'var(--s2)', meas: 'var(--s3)' };
+const PARTS = [['monSleep','電池監視回路 (スリープ中)','var(--s1)'],['monAwake','電池監視回路 (動作中)','var(--s2)'],['led','バックライト','var(--s3)'],['mcu','マイコンと無線','var(--s4)'],['base','電源回路など','var(--s5)']];
+const INPUTS = [
+  ['hours','1 日の入力時間',0,16,0.5,v=>v+' 時間'],
+  ['sessions','1 日にスリープする回数',1,30,1,v=>v+' 回'],
+  ['level','バックライト (動作中は常に点灯)',0,7,1,v=>v?v+' / 7':'消灯'],
+  ['capacity','電池の容量',1500,3000,100,v=>v.toLocaleString()+' mAh'],
+  ['typeMA','入力中のマイコンと無線 (仮定)',0.1,5,0.1,v=>v.toFixed(1)+' mA'],
+  ['idleMA','待機中のマイコンと無線 (仮定)',0.05,2,0.05,v=>v.toFixed(2)+' mA'],
+];
+const p = { ...DEFAULTS };
+function el(tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function h(tag, text, style) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (style) e.style.cssText = style; return e; }
+function legend(node, items, line) { node.replaceChildren(...items.map(([name, c]) => { const s = h('span'), i = h('i', null, 'background:' + c); if (line) i.className = 'l'; s.append(i, name); return s; })); }
+function tip(x, y, rows) { const t = $('tip'); t.replaceChildren(...rows.map(([a, b]) => { const d = h('div'); d.append(h('b', a), ' ' + b); return d; })); t.style.display = 'block'; const r = t.getBoundingClientRect(); t.style.left = Math.max(4, Math.min(x + 14, innerWidth - r.width - 8)) + 'px'; t.style.top = Math.max(4, Math.min(y + 14, innerHeight - r.height - 8)) + 'px'; }
+const hide = () => $('tip').style.display = 'none';
+function hover(node, rows) { node.addEventListener('pointermove', e => tip(e.clientX, e.clientY, rows)); node.addEventListener('pointerleave', hide); node.addEventListener('focus', () => { const r = node.getBoundingClientRect(); tip(r.left, r.bottom, rows); }); node.addEventListener('blur', hide); }
+function nice(max) { const b = 10 ** Math.floor(Math.log10(max)); return [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map(m => m * b).find(s => max / s <= 6 && s >= 1) || Math.max(1, b * 5); }
+
+const outs = {};
+for (const [k, name, min, max, step, fmt] of INPUTS) {
+  const l = h('label', name), b = h('b'), i = h('input'); i.type = 'range'; Object.assign(i, { min, max, step }); i.value = p[k];
+  i.addEventListener('input', () => { p[k] = +i.value; render(); }); l.prepend(b); l.append(i); $('controls').append(l); outs[k] = [i, b, fmt];
+}
+$('reset').onclick = () => { Object.assign(p, DEFAULTS); for (const k in outs) outs[k][0].value = p[k]; render(); };
+
+let runs = [], maxDay = 1; const L = 44, R = 940, T = 12, B = 262, X = d => L + d / maxDay * (R - L), Y = v => B - v / 100 * (B - T);
+function render() {
+  hide(); for (const k in outs) outs[k][1].textContent = outs[k][2](p[k]);
+  runs = MODES.map(m => ({ m, r: simulate(p, m) }));
+  const now = runs[0].r.days, slp = runs[1].r.days, d = Math.round;
+  $('hero').replaceChildren('約 ' + d(now), h('small', '日')); 
+  $('herosub').textContent = 'スリープ中だけ電池監視回路を OFF にすると約 ' + d(slp) + ' 日 (' + (slp / now).toFixed(1) + ' 倍)';
+  // 棒グラフ
+  const bars = $('bars'), top = Math.max(MEASURED, ...runs.map(o => o.r.days)), bx = v => 170 + v / top * 330; bars.replaceChildren();
+  bars.append(el('line', { x1: 170, x2: 170, y1: 14, y2: 128, stroke: 'var(--grid)' }));
+  runs.forEach(({ m, r }, i) => { const y = 22 + i * 36, w = Math.max(5, bx(r.days) - 170), g = el('g', { tabindex: 0, 'aria-label': m.name + ' 約 ' + d(r.days) + ' 日' });
+    g.append(el('rect', { x: 0, y: y - 6, width: 560, height: 32, fill: 'transparent' }), el('path', { d: `M170 ${y}h${w - 4}a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h${4 - w}z`, fill: COLORS[m.id] }), el('text', { x: 162, y: y + 14, 'text-anchor': 'end' }, m.name), el('text', { x: 170 + w + 8, y: y + 14, class: 'v' }, d(r.days) + ' 日'));
+    hover(g, [[d(r.days) + ' 日', m.name], [(p.capacity / r.days).toFixed(1) + ' mAh', '1 日平均']]); bars.append(g); });
+  bars.append(el('line', { x1: bx(MEASURED), x2: bx(MEASURED), y1: 12, y2: 130, stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }), el('text', { x: bx(MEASURED), y: 145, 'text-anchor': 'middle' }, '実績 約 60 日'));
+  // 内訳
+  const most = Math.max(...runs.map(o => p.capacity / o.r.days));
+  $('segs').replaceChildren(...runs.map(({ m, r }) => { const total = p.capacity / r.days, row = h('div'), s = h('div', null, 'width:' + total / most * 100 + '%'); row.className = 'row'; s.className = 'seg'; row.append(h('p', m.name + ' ' + total.toFixed(1) + ' mAh'), s);
+    for (const [k, name, c] of PARTS) { const v = r.parts[k] / r.days; if (v < 0.005) continue; const share = v / most, x = h('div', share > 0.07 ? v.toFixed(1) : '', `flex:${v} 1 0;background:${c}` + (k === 'mcu' ? ';color:#0b0b0b' : '')); if (share <= 0.07) x.style.padding = 0; x.tabIndex = 0; x.setAttribute('aria-label', `${name} ${v.toFixed(1)} mAh ${(v / total * 100).toFixed(0)}%`); hover(x, [[v.toFixed(1) + ' mAh', name], [(v / total * 100).toFixed(0) + '%', '1 日の消費に占める割合']]); s.append(x); }
+    return row; }));
+  // 折れ線
+  maxDay = Math.max(...runs.map(o => o.r.days)); const svg = $('line'); svg.replaceChildren();
+  for (let v = 0; v <= 100; v += 25) svg.append(el('line', { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' }), el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, v + '%'));
+  const st = nice(maxDay); for (let v = 0; v <= maxDay; v += st) svg.append(el('text', { x: X(v), y: B + 20, 'text-anchor': 'middle' }, v + ' 日'));
+  for (const { m, r } of runs) svg.append(el('path', { d: 'M' + r.pts.map(q => X(q.day).toFixed(1) + ' ' + Y(q.pct).toFixed(1)).join('L'), fill: 'none', stroke: COLORS[m.id], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  svg.append(el('line', { id: 'cross', y1: T, y2: B, stroke: 'var(--ink2)', visibility: 'hidden' }));
+  // 表
+  const head = h('tr'); ['', ...runs.map(o => o.m.name)].forEach(t => head.append(h('th', t)));
+  const line = (name, f) => { const tr = h('tr'); tr.append(h('td', name), ...runs.map(o => h('td', f(o.r)))); return tr; };
+  const at = (r, x) => { const q = r.pts.find(q => q.pct <= x); return q ? d(q.day) + ' 日目' : ''; };
+  $('table').replaceChildren(head, line('使える日数', r => d(r.days) + ' 日'), ...PARTS.map(([k, n]) => line(n + ' (mAh / 日)', r => (r.parts[k] / r.days).toFixed(1))), line('合計 (mAh / 日)', r => (p.capacity / r.days).toFixed(1)), line('残量表示が 50% になる日', r => at(r, 50)), line('残量表示が 10% になる日', r => at(r, 10)));
+}
+let cur = 0;
+function cross(day, cx, cy) { cur = Math.max(0, Math.min(maxDay, day)); const c = document.getElementById('cross'); c.setAttribute('x1', X(cur)); c.setAttribute('x2', X(cur)); c.setAttribute('visibility', 'visible');
+  tip(cx, cy, [[Math.round(cur) + ' 日目', ''], ...runs.map(({ m, r }) => { const q = r.pts.find(q => q.day >= cur); return q ? [q.pct + '%', m.name + ' (' + q.v.toFixed(2) + ' V)'] : ['電池切れ', m.name]; })]); }
+const svg = $('line'), out = () => { hide(); document.getElementById('cross').setAttribute('visibility', 'hidden'); };
+svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); cross(((e.clientX - r.left) / r.width * 960 - L) / (R - L) * maxDay, e.clientX, e.clientY); });
+svg.addEventListener('pointerleave', out); svg.addEventListener('blur', out);
+svg.addEventListener('keydown', e => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!s) return; e.preventDefault(); const r = svg.getBoundingClientRect(); const n = Math.max(0, Math.min(maxDay, cur + s * maxDay / 40)); cross(n, r.left + X(n) / 960 * r.width, r.top + 20); });
+legend($('leg1'), PARTS.map(x => [x[1], x[2]])); legend($('leg2'), MODES.map(m => [m.name, COLORS[m.id]]), true);
+render();
+</script>
+</body>
+</html>

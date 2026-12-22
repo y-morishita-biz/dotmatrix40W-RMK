@@ -1,0 +1,153 @@
+[keyboard]
+name = "dotmatrix40W RMK"
+vendor_id = 0xFEED
+product_id = 0x4040
+manufacturer = "dotting dots"
+product_name = "dotmatrix40W RMK"
+serial_number = "vial:f64c2b3c:dotmatrix40w-rmk"
+chip = "nrf52840"
+usb_enable = true
+
+[matrix]
+row_pins = ["P0_04", "P0_05", "P0_06", "P0_07"]
+col_pins = ["P0_25", "P0_24", "P1_00", "P0_22", "P0_23", "P0_20", "P0_21", "P0_19", "P0_17", "P0_16", "P0_13", "P0_14"]
+row2col = true
+
+[layout]
+rows = 4
+cols = 12
+layers = 5
+matrix_map = """
+(0,0) (0,1) (0,2) (0,3) (0,4) (0,5) (0,6) (0,7) (0,8) (0,9) (0,10) (0,11)
+(1,0) (1,1) (1,2) (1,3) (1,4) (1,5) (1,6) (1,7) (1,8) (1,9) (1,10) (1,11)
+(2,0) (2,1) (2,2) (2,3) (2,4) (2,5) (2,6) (2,7) (2,8) (2,9) (2,10) (2,11)
+(3,0) (3,1) (3,2) (3,3)   (3,4) (3,5)      (3,7) (3,8) (3,9) (3,10) (3,11)
+"""
+
+# 初期キーマップ (設計の意図は docs/keymap_porting.md 参照)。
+# 英字と修飾キーの位置は製品のキーキャップの刻印に合わせ、数字・記号は
+# 40% キーボードで一般的な「左右のレイヤーキー + 横一列」の構成にしている。
+# flash に保存されるのは Vial で変更したキーだけなので、ここを変えると、
+# 書き込み済みの個体でも未変更のキーは新しい初期値に変わる。
+# encoders は [時計回り, 反時計回り] の順 (.vil の encoder_layout とは逆)。
+
+# Tab = 長押しで Ctrl / かな = 長押しで Layer 2
+[[layer]]
+name = "base"
+keys = """
+Minus               Q    W    E         R     T  Y     U                      I     O    P  Backspace
+MT(Tab, LCtrl, dual) A   S    D         F     G  H     J                      K     L    Semicolon Quote
+LShift              Z    X    C         V     B  N     M                      Comma Dot  Up Slash
+MO(1)               LAlt LGui Language2 Space No       Enter LT(2, Language1, dual) Left Down Right
+"""
+encoders = [["MouseWheelDown", "MouseWheelUp"]]
+
+# Fn を押している間: 数字 / F キー / 記号 / ページ移動
+[[layer]]
+name = "fn"
+keys = """
+Escape Kc1 Kc2 Kc3 Kc4 Kc5 Kc6 Kc7   Kc8            Kc9         Kc0          Delete
+_      F1  F2  F3  F4  F5  F6  Minus Equal          LeftBracket RightBracket Backslash
+_      F7  F8  F9  F10 F11 F12 Grave International1 _           PageUp       _
+_      _   _   _   _   No      _     MO(3)          Home        PageDown     End
+"""
+encoders = [["MouseWheelRight", "MouseWheelLeft"]]
+
+# かなを押している間: Shift + 数字の記号 / メディア / macOS の操作
+#   2 段目左: スクリーンショット (範囲 / クリップボード) / 画面ロック / 絵文字
+[[layer]]
+name = "symbol"
+keys = """
+SHIFTED(Grave) SHIFTED(Kc1) SHIFTED(Kc2) SHIFTED(Kc3) SHIFTED(Kc4) SHIFTED(Kc5) SHIFTED(Kc6) SHIFTED(Kc7) SHIFTED(Kc8) SHIFTED(Kc9) SHIFTED(Kc0) Delete
+_ WM(Kc4, LShift|LGui) WM(Kc4, LCtrl|LShift|LGui) WM(Q, LCtrl|LGui) WM(Space, LCtrl|LGui) No No MediaRewind MediaPlayPause MediaFastForward BrightnessDown BrightnessUp
+_ No No No No No No No No AudioMute AudioVolUp No
+MO(3) _ _ _ _ No _ _ WM(Left, LCtrl) AudioVolDown WM(Right, LCtrl)
+"""
+encoders = [["BacklightUp", "BacklightDown"]]
+
+# Fn とかなを両方押している間: Bluetooth 設定
+#   User0..2 = BLE プロファイル 1..3 切替 / User7 = bond クリア / User8 = USB/BLE 切替
+[[layer]]
+name = "system"
+keys = """
+No No No No No No No No No No    No    User7
+No No No No No No No No No No    No    No
+No No No No No No No No No User0 User1 User2
+_  No No No No No    User8 _ No  No    No
+"""
+encoders = [["_", "_"]]
+
+[[layer]]
+name = "user"
+keys = """
+_ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _   _ _ _ _ _
+"""
+encoders = [["_", "_"]]
+
+# タップと長押しを兼ねるキー (Tab / かな) の判定。押している間に別のキーを
+# 押して離したら、250 ms を待たずに長押しとして扱う。
+[behavior.morse.profiles]
+dual = { permissive_hold = true, unilateral_tap = false, hold_timeout = "250ms", gap_timeout = "250ms" }
+
+[storage]
+enabled = true
+start_addr = 0x000F0000
+# IMPORTANT: bootloader (nice!60 no-SD / Adafruit S140) starts at 0x000F4000.
+# num_sectors MUST satisfy start_addr + num_sectors * 4 KiB <= 0x000F4000,
+# i.e. num_sectors <= 4 with start_addr = 0x000F0000. Going beyond 4 will
+# erase the bootloader on first boot and brick double-tap-reset DFU.
+# build.rs enforces this check.
+num_sectors = 4
+clear_storage = false
+
+[ble]
+enabled = true
+# 省電力: ZMK 版と同じ -4 dBm (デスクトップ用途 ~1m なら十分)
+default_tx_power = -4
+# バッテリー残量: BAT_MONITOR_AIN = P0.02 (SAADC AIN0)。
+#
+# 分圧比は 1/1 (= 分圧なし)。ZMK の dts には 503k / (1000k + 503k) と
+# 書かれているが、2026-07-29 の実測で P0.02 にはセル電圧がそのまま来ている
+# ことを確認した (電圧計モードのファームで ADC ピン電圧 1.30V / テスターでの
+# セル実測 1.32V が一致。503/1503 を掛けると 3.88V と誤解釈し、電池が尽きる
+# まで残量 100% のままになる)。詳細は docs/hardware_notes.md 参照。
+adc_divider_measured = 1
+adc_divider_total = 1
+battery_adc_pin = "P0_02"
+
+# 単三アルカリ 1 本 (550〜1350 mV) の残量カーブは vendored rmk の
+# input_device/battery.rs でパッチ済み (upstream は LiPo 3.6〜4.2V 前提)。
+# 上限は ZMK 版 (CONFIG_ZMK_NON_LIPO_*) と同じ。下限 550 mV は電池を
+# 使い切った時点のセル開放電圧の実測値 (2026-09-13)。電圧に対して線形
+# なのは電圧であって残容量ではないため、アルカリの放電曲線に沿った
+# 折れ線テーブルにしてある。
+
+[rmk]
+# BLE プロファイル数。User キーの機能割り当てはこの値に連動してズレる:
+#   User0..4 = プロファイル1..5 切替, User5 = 次, User6 = 前,
+#   User7 = 現在プロファイルの bond クリア, User8 = USB/BLE 切替
+# vial.json の customKeycodes (User0.. の順) も必ず同期させること。
+ble_profiles_num = 5
+
+[chip.nrf52840]
+# dotmatrix40W は VDDH を VDD と直結している(REG0 は使わない)ため、
+# DCDC REG0 を有効化してはいけない。embassy-nrf にも UICR.REGOUT0 を
+# 書き込ませない(`dcdc_reg0_voltage` を未指定にすることで rmk-macro
+# 側 vendor patch が `Some(...)` 代入をスキップする)。
+# REG1 (VDD->DEC4) は ZMK と同じく DCDC モードを有効化。
+dcdc_reg0 = false
+dcdc_reg1 = true
+
+[host]
+unlock_keys = [[3, 0], [3, 11]]
+
+[[input_device.encoder]]
+pin_a = "P0_08"
+pin_b = "P1_08"
+internal_pullup = true
+phase = "resolution"
+resolution = 4
+reverse = false

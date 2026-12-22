@@ -1,0 +1,52 @@
+[package]
+name = "dotmatrix40w-rmk-firmware"
+version = "1.3.3"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+resolver = "2"
+
+[dependencies]
+rmk = { version = "0.8.2", features = ["async_matrix", "nrf52840_ble", "adafruit_bl"] }
+nrf-sdc = { git = "https://github.com/alexmoon/nrf-sdc", rev = "11d5c3c", features = ["defmt", "peripheral", "nrf52840"] }
+nrf-mpsl = { git = "https://github.com/alexmoon/nrf-sdc", rev = "11d5c3c", features = ["defmt", "critical-section-impl", "nrf52840"] }
+bt-hci = { version = "0.6", features = ["defmt"] }
+cortex-m = "0.7.7"
+cortex-m-rt = "0.7.5"
+embassy-time = { version = "0.5", features = ["tick-hz-32_768", "defmt"] }
+embassy-nrf = { version = "0.8", features = ["defmt", "nrf52840", "time-driver-rtc1", "gpiote", "unstable-pac", "nfc-pins-as-gpio", "time"] }
+embassy-executor = { version = "0.9", features = ["defmt", "arch-cortex-m", "executor-thread"] }
+defmt = "1.0"
+defmt-rtt = "1.0"
+panic-probe = { version = "1.0", features = ["print-defmt"] }
+static_cell = "2"
+rand = { version = "0.8.4", default-features = false }
+rand_core = "0.6"
+rand_chacha = { version = "0.3", default-features = false }
+
+[build-dependencies]
+const-gen = "1.6"
+json = "0.12"
+xz2 = "0.1.7"
+
+[patch."https://github.com/alexmoon/nrf-sdc"]
+# flash タイムスロット再入バグの修正 (upstream f958715b 相当) を rev 11d5c3c に移植。
+# BLE 動作中の flash 書込みが割り込み再入で破壊される問題の根本対策。
+# 詳細は vendor/nrf-mpsl/src/flash.rs のコメント参照。
+nrf-mpsl = { path = "vendor/nrf-mpsl" }
+
+[patch.crates-io]
+rmk = { path = "vendor/rmk-0.8.2" }
+rmk-macro = { path = "vendor/rmk-macro-0.7.1" }
+# BLE pairing 修正: AuthReq から MITM フラグを除去 (upstream e791d60d 相当)。
+# 詳細は vendor/trouble-host-0.5.1/src/security_manager/types.rs のコメント参照。
+trouble-host = { path = "vendor/trouble-host-0.5.1" }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "abort"

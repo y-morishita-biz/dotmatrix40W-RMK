@@ -1,0 +1,29 @@
+[config]
+default_to_workspace = false
+
+[env]
+TARGET_TRIPLE = "thumbv7em-none-eabihf"
+BINARY_NAME = "dotmatrix40w-rmk-firmware"
+PROFILE_NAME = "release"
+
+[tasks.default]
+alias = "uf2"
+
+# dotmatrix40W 専用ブートローダ (nice!60 no-SD ベースを dotmatrix40W 名義に
+# リブランドしたもの、app start 0x00001000) 向けの単一 UF2 を生成する。
+[tasks.uf2]
+description = "Build and convert the firmware into UF2 for the dotmatrix40W bootloader"
+command = "python3"
+args = [
+  "tools/build_variant.py",
+  "--target",
+  "${TARGET_TRIPLE}",
+  "--profile",
+  "${PROFILE_NAME}",
+  "--binary",
+  "${BINARY_NAME}",
+  "--memory",
+  "memory.x",
+  "--base",
+  "0x00001000",
+]
