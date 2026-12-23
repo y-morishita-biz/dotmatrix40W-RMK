@@ -24,7 +24,7 @@ dotmatrix40W のファームウェアを RMK 版に書き換え、ブラウザ�
 1. [リリースページ](../../../releases/latest)を開きます。
 2. 下のほうにある **Assets** から、必要なファイルをクリックしてダウンロードします。
 
-<!-- TODO(公開前): リリースページのスクリーンショット release-assets.png を追加 -->
+![リリースページの Assets。dotmatrix40w-rmk-firmware.uf2 と dotmatrix40w-rmk-firmware-wipe-once.uf2 が並ぶ](images/user-guide/release-assets.png)
 
 | ファイル | 使う場面 |
 |---|---|
