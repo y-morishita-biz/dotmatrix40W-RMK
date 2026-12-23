@@ -35,7 +35,7 @@ QMK Settings (combo / morse / one-shot timeout、tap interval、permissive hold�
 
 ## Matrix Scan Root Cause
 
-1. dotmatrix40W の matrix は資料上 `ROW = D OUT`, `COL = D IN with PU` です。
+1. dotmatrix40 Wireless の matrix は資料上 `ROW = D OUT`, `COL = D IN with PU` です。
 2. upstream RMK 0.8.2 の通常 matrix 実装は以下を前提にしていました。
    - input pull-down
    - idle output low

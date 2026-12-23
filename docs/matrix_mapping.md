@@ -1,4 +1,4 @@
-# dotmatrix40W Matrix Mapping
+# dotmatrix40 Wireless Matrix Mapping
 
 回路図と PCB 図を突き合わせた結果、可視キーは 47 個、電子マトリクスは 48 セルです。  
 `ROW3/COL6` に対応する物理キーは存在せず、レイアウトから除外しています。
@@ -62,7 +62,7 @@
 
 ## Matrix Direction
 
-dotmatrix40W firmware では `row2col = true` として扱います。
+dotmatrix40 Wireless firmware では `row2col = true` として扱います。
 
 - ROW: 出力
 - COL: pull-up 入力

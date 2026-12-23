@@ -1,6 +1,6 @@
-# dotmatrix40W RMK Firmware
+# dotmatrix40 Wireless RMK Firmware
 
-`dotmatrix40W` / `dotmatrix40 Wireless` 向けの `RMK + nRF52840 + BLE + Vial` ファームウェアです。  
+dotmatrix40 Wireless 向けの `RMK + nRF52840 + BLE + Vial` ファームウェアです。  
 対象モジュールは `MDBT50Q-1MV2`、マトリクスは `4x12`、中央にロータリーエンコーダー (`EC12E2440301`) を搭載します。  
 エンコーダー位置には予備のキースイッチパッド `SW305` (matrix `R3C5`) が重なっていますが、エンコーダーを実装した標準構成では未使用です ([SW305 / R3C5 について](#sw305--r3c5-について))。
 
@@ -91,7 +91,7 @@ v1.2.0 では Vial の各種データの永続化挙動は次のとおりです:
 - `keyboard.toml`: RMK matrix / BLE / storage / encoder 設定
 - `vial.json`: Vial レイアウト定義
 - `memory.x`: dotmatrix40W bootloader (app start `0x00001000`) 前提の linker memory map
-- `vendor/rmk-0.8.2`, `vendor/rmk-macro-0.7.1`: dotmatrix40W 向け matrix polarity patch
+- `vendor/rmk-0.8.2`, `vendor/rmk-macro-0.7.1`: dotmatrix40 Wireless 向け matrix polarity patch
 - `src/main.rs`: `#[rmk_keyboard]` エントリポイント + `#[Overwritten(entry)]` で PWM バックライト初期化
 - `docs/`: ハードウェア、マッピング、移植、検証、課題
 
@@ -208,7 +208,7 @@ bootloader source:
 注意:
 
 - `double reset` は採用 bootloader 系で一般的な方法です
-- `BOOT_N` が外部操作としてどう露出しているかは dotmatrix40W 実機で未再確認です
+- `BOOT_N` が外部操作としてどう露出しているかは dotmatrix40 Wireless 実機で未再確認です
 
 ### 3. UF2 書き込み
 
@@ -330,7 +330,7 @@ firmware 側はどちらの構成でも同じで、`keyboard.toml` の `matrix_m
 
 ## Matrix Scan Note
 
-dotmatrix40W の matrix は、資料上 `ROW = D OUT`, `COL = D IN with PU` の構成です。  
+dotmatrix40 Wireless の matrix は、資料上 `ROW = D OUT`, `COL = D IN with PU` の構成です。  
 RMK 0.8.2 の通常 matrix 実装は `input pull-down + active-high scan` を前提にしていたため、そのままでは「USB/Vial は見えるがキー入力が一切出ない」状態になりました。
 
 このリポジトリでは `vendor/rmk-0.8.2` と `vendor/rmk-macro-0.7.1` を local patch し、次の極性へ合わせています。
@@ -340,7 +340,7 @@ RMK 0.8.2 の通常 matrix 実装は `input pull-down + active-high scan` を前
 - selected scan line: `Low`
 - pressed state: `input.is_low()`
 
-この patch は dotmatrix40W 向けです。upstream RMK の挙動とは異なります。
+この patch は dotmatrix40 Wireless 向けです。upstream RMK の挙動とは異なります。
 
 修正対象:
 
@@ -396,7 +396,7 @@ storage 領域は `0x000F0000` から始まり、bootloader 領域 (`0x000F4000`
 
 ### Vial では認識するがキー入力が出ない
 
-- upstream RMK の既定 matrix scan 極性では dotmatrix40W に一致しません
+- upstream RMK の既定 matrix scan 極性では dotmatrix40 Wireless に一致しません
 - このリポジトリでは `vendor/rmk-0.8.2` と `vendor/rmk-macro-0.7.1` の local patch を前提にしています
 - `Cargo.toml` の `[patch.crates-io]` を外すと、再び `USB/Vial は見えるがキーが無反応` に戻る可能性があります
 
@@ -437,5 +437,5 @@ storage 領域は `0x000F0000` から始まり、bootloader 領域 (`0x000F4000`
 
 同梱・利用しているソフトウェアには、それぞれのライセンスが適用されます。
 
-- `vendor/` の [RMK](https://github.com/HaoboGu/rmk) (`rmk`, `rmk-macro`)、[TrouBLE](https://github.com/embassy-rs/trouble) (`trouble-host`)、[nrf-sdc](https://github.com/alexmoon/nrf-sdc) (`nrf-mpsl`) は dotmatrix40W 用に変更を加えたコピーです。ライセンスは各ディレクトリの `LICENSE-MIT` / `LICENSE-APACHE` を参照してください
+- `vendor/` の [RMK](https://github.com/HaoboGu/rmk) (`rmk`, `rmk-macro`)、[TrouBLE](https://github.com/embassy-rs/trouble) (`trouble-host`)、[nrf-sdc](https://github.com/alexmoon/nrf-sdc) (`nrf-mpsl`) は dotmatrix40 Wireless 用に変更を加えたコピーです。ライセンスは各ディレクトリの `LICENSE-MIT` / `LICENSE-APACHE` を参照してください
 - 配布する UF2 には Nordic Semiconductor の SoftDevice Controller と MPSL が含まれます。これらは [Nordic の 5-Clause ライセンス](https://github.com/nrfconnect/sdk-nrfxlib/blob/main/LICENSE) で提供され、Nordic 製 IC 上でのみ利用できます

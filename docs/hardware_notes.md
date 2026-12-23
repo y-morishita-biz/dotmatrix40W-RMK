@@ -44,7 +44,7 @@
 補足:
 
 - 以前は upstream RMK の既定 `pull-down + active-high` を前提にしていたため、USB/Vial は認識してもキー入力が発生しませんでした
-- 現在の repo では local patched `rmk` / `rmk-macro` で dotmatrix40W の極性に合わせています
+- 現在の repo では local patched `rmk` / `rmk-macro` で dotmatrix40 Wireless の極性に合わせています
 
 ## Rotary Encoder
 

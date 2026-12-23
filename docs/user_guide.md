@@ -1,6 +1,6 @@
-# dotmatrix40W ファームウェア更新とキーマップ変更ガイド
+# dotmatrix40 Wireless ファームウェア更新とキーマップ変更ガイド
 
-dotmatrix40W のファームウェアを RMK 版に書き換え、ブラウザでキーの割り当てを変えるまでの手順です。  
+dotmatrix40 Wireless のファームウェアを RMK 版に書き換え、ブラウザでキーの割り当てを変えるまでの手順です。  
 プログラミングの知識や専用ソフトのインストールは必要ありません。
 
 1. [用意するもの](#用意するもの)
@@ -10,7 +10,7 @@ dotmatrix40W のファームウェアを RMK 版に書き換え、ブラウザ�
 
 ## 用意するもの
 
-- dotmatrix40W 本体
+- dotmatrix40 Wireless 本体
 - データ通信に対応した USB Type-C ケーブル (充電専用ケーブルでは認識されません)
 - Windows または macOS のパソコン
 - Google Chrome または Microsoft Edge (Safari と Firefox では、キーマップ変更に使う Vial Web が動きません)
